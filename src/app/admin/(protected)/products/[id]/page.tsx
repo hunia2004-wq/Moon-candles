@@ -214,13 +214,7 @@ export default function EditProductPage() {
   );
 
   // The two builder products (Custom Candle, Tambourine Customized)
-  // The two builder products (Custom Candle, Tambourine Customized)
   const isBuilder = category === "customizable";
-
-  // Custom Tambourine is row 31. The builder never reads its size or scents.
-  // Products that never use scents (their pages show no scent picker).
-  // Uses the saved name, so editing the Name field doesn't make cards jump around.
- 
 
   const [scents, setScents] = useState<string[]>([]);
   const [scentInput, setScentInput] = useState("");
@@ -237,14 +231,19 @@ export default function EditProductPage() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [original, setOriginal] = useState<any>(null);
-   const savedName = (original?.name ?? "").trim().toLowerCase();
-   const hideScents = [
+
+  // Uses the saved name, so editing the Name field doesn't make cards jump around.
+  const savedName = (original?.name ?? "").trim().toLowerCase();
+
+  // Products that never use scents (their pages show no scent picker).
+  const hideScents = [
     "bloom wand",
     "fan",
     "quack and kiss",
     "tambourine",
     "custom tambourine",
   ].includes(savedName);
+
   const hideSizeMl = [
     "bloom wand",
     "custom tambourine",
@@ -252,6 +251,19 @@ export default function EditProductPage() {
     "fan",
     "custom candle",
   ].includes(savedName);
+
+  // Products whose entries are sizes or variants, not real colors,
+  // so the admin says "item" instead of "color" for them.
+  const NON_COLOR_ITEM_PRODUCTS = [
+    "tambourine",
+    "custom tambourine",
+    "fan",
+    "rustic warmth",
+    "quack and kiss",
+  ];
+  const isItem = NON_COLOR_ITEM_PRODUCTS.includes(savedName);
+  const word = isItem ? "item" : "color";
+  const Word = isItem ? "Item" : "Color";
 
   useEffect(() => {
     async function load() {
@@ -283,7 +295,7 @@ export default function EditProductPage() {
       setIsScented((p.scents?.length ?? 0) > 0);
       setOptionGroups(draftsFromGroups(p.option_groups));
       setShowOrderCounter(!!p.show_order_counter);
-       setOutOfStock(!!p.out_of_stock);
+      setOutOfStock(!!p.out_of_stock);
       setSizes(
         (p.sizes ?? []).map((s) => ({
           key: makeKey(),
@@ -448,7 +460,7 @@ export default function EditProductPage() {
 
       const path = `admin-uploads/${Date.now()}-${makeKey()}-${img.file.name}`;
 
-         const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from("product-images")
         .upload(path, img.file, { cacheControl: "31536000" });
 
@@ -472,9 +484,9 @@ export default function EditProductPage() {
     // The builder product (category "customizable") is priced inside the builder,
     // so its own price can stay empty.
     const priceOptional =
-            category === "customizable" ||
+      category === "customizable" ||
       sizes.length > 0 ||
-      (hasColors &&colors.some((c) => c.price !== "" || c.options.some((o) => o.price !== "")));
+      (hasColors && colors.some((c) => c.price !== "" || c.options.some((o) => o.price !== "")));
 
     if (priceOptional ? price !== "" && isNaN(Number(price)) : !price || isNaN(Number(price))) {
       setError("Price must be a number.");
@@ -487,11 +499,11 @@ export default function EditProductPage() {
     }
 
     if (hasColors && colors.some((c) => !c.name.trim())) {
-      setError("Every color needs a name.");
+      setError(`Every ${word} needs a name.`);
       return;
     }
 
-     setSaving(true);
+    setSaving(true);
     setError(null);
 
     try {
@@ -527,7 +539,7 @@ export default function EditProductPage() {
         imageUrls = await resolveImages(plainImages);
       }
 
-         const sizesPayload = sizes.map((s) => ({
+      const sizesPayload = sizes.map((s) => ({
         id: s.id || s.label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"),
         label: s.label.trim(),
         price: Number(s.price),
@@ -542,14 +554,14 @@ export default function EditProductPage() {
           display_name: displayName.trim() || null,
           category,
           description: description.trim() || null,
-                  price: sizesPayload.length
+          price: sizesPayload.length
             ? Math.min(...sizesPayload.map((s) => s.price))
             : price !== ""
             ? Number(price)
             : null,
           sizes: sizesPayload,
           size_ml: sizeMl ? Number(sizeMl) : null,
-                is_featured: isFeatured,
+          is_featured: isFeatured,
           scents: finalScents,
           colors: colorsPayload,
           image_urls: imageUrls,
@@ -563,7 +575,7 @@ export default function EditProductPage() {
         throw new Error(updateError.message);
       }
 
-         await syncScentsToCatalog(finalScents);
+      await syncScentsToCatalog(finalScents);
 
       // Activity log
       if (original) {
@@ -597,7 +609,7 @@ export default function EditProductPage() {
             category,
             description: description.trim() || null,
             size_ml: sizeMl ? Number(sizeMl) : null,
-                      is_featured: isFeatured,
+            is_featured: isFeatured,
             scents: finalScents,
             show_order_counter: showOrderCounter,
             out_of_stock: outOfStock,
@@ -706,7 +718,7 @@ export default function EditProductPage() {
               className="w-full rounded-xl px-4 py-3 text-sm outline-none"
               style={{ border: "1.5px solid rgba(0,0,0,0.15)", backgroundColor: "#FFFFFF", color: "#000000" }}
             />
-                     </div>
+          </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide" style={{ color: "rgba(0,0,0,0.6)" }}>
@@ -753,7 +765,7 @@ export default function EditProductPage() {
                   />
                 </div>
               ))
-                        ) : sizes.length > 0 ? null : (
+            ) : sizes.length > 0 ? null : (
               <div className="flex-1">
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide" style={{ color: "rgba(0,0,0,0.6)" }}>
                   Price (EGP)
@@ -780,7 +792,7 @@ export default function EditProductPage() {
                   style={{ border: "1.5px solid rgba(0,0,0,0.15)", backgroundColor: "#FFFFFF", color: "#000000" }}
                 />
               </div>
-                       )}
+            )}
           </div>
 
           {sizes.length > 0 ? (
@@ -843,178 +855,178 @@ export default function EditProductPage() {
             )
           )}
         </Card>
-                    {!hideScents && (
-               <Card title="Scents">
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => setIsScented(true)}
-              className="flex-1 rounded-xl border px-4 py-3 text-sm font-semibold"
-              style={{
-                backgroundColor: isScented ? "#DE4B33" : "transparent",
-                color: isScented ? "#FFF4E6" : "#000000",
-                borderColor: "#DE4B33",
-              }}
-            >
-              Scented
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsScented(false)}
-              className="flex-1 rounded-xl border px-4 py-3 text-sm font-semibold"
-              style={{
-                backgroundColor: !isScented ? "#DE4B33" : "transparent",
-                color: !isScented ? "#FFF4E6" : "#000000",
-                borderColor: "#DE4B33",
-              }}
-            >
-              Unscented
-            </button>
-          </div>
-
-          <div className={isScented ? "" : "hidden"}>
-            {existingScents.length > 0 && (() => {
-              const q = scentSearch.trim().toLowerCase();
-
-              const visible = [...existingScents]
-                .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }) || a.localeCompare(b))
-                .filter((sc) => !q || sc.toLowerCase().includes(q));
-
-              const allSelected = existingScents.every((sc) => scents.includes(sc));
-
-              const byName: Record<string, string[]> = {};
-              existingScents.forEach((sc) => {
-                const k = sc.trim().toLowerCase();
-                if (!byName[k]) byName[k] = [];
-                byName[k].push(sc);
-              });
-              const dupes = Object.values(byName).filter((v) => v.length > 1);
-
-              return (
-                <div className="mb-4">
-                  <input
-                    value={scentSearch}
-                    onChange={(e) => setScentSearch(e.target.value)}
-                    placeholder="Search scents"
-                    className="mb-3 w-full rounded-xl px-4 py-2.5 text-sm outline-none"
-                    style={{ border: "1.5px solid rgba(0,0,0,0.15)", backgroundColor: "#FFFFFF", color: "#000000" }}
-                  />
-
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs" style={{ color: "rgba(0,0,0,0.55)" }}>
-                      {scents.length} selected
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (allSelected) {
-                          setScents(scents.filter((s) => !existingScents.includes(s)));
-                        } else {
-                          setScents([...new Set([...scents, ...existingScents])]);
-                        }
-                      }}
-                      className="text-xs font-semibold underline"
-                      style={{ color: "#DE4B33" }}
-                    >
-                      {allSelected ? "Clear all" : "Choose all"}
-                    </button>
-                  </div>
-
-                  {dupes.length > 0 && (
-                    <p
-                      className="mb-2 rounded-lg px-3 py-2 text-[11px] leading-4"
-                      style={{ backgroundColor: "#EFE3C4", color: "rgba(0,0,0,0.7)" }}
-                    >
-                      Listed twice with different capitalization:{" "}
-                      {dupes.map((v) => v.join(" / ")).join(", ")}
-                    </p>
-                  )}
-
-                  {visible.length === 0 ? (
-                    <p className="py-4 text-center text-sm" style={{ color: "rgba(0,0,0,0.5)" }}>
-                      No scents match your search.
-                    </p>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-2">
-                      {visible.map((scent) => {
-                        const on = scents.includes(scent);
-                        return (
-                          <button
-                            key={scent}
-                            type="button"
-                            onClick={() => (on ? removeScent(scent) : setScents([...scents, scent]))}
-                            className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] transition-colors"
-                            style={{
-                              backgroundColor: on ? "#FDEEEA" : "#FFFFFF",
-                              border: on ? "1.5px solid #DE4B33" : "1.5px solid rgba(0,0,0,0.12)",
-                              color: "#000000",
-                              fontWeight: on ? 600 : 400,
-                            }}
-                          >
-                            <span
-                              className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded text-[10px] font-bold"
-                              style={{
-                                backgroundColor: on ? "#DE4B33" : "transparent",
-                                border: on ? "1.5px solid #DE4B33" : "1.5px solid rgba(0,0,0,0.25)",
-                                color: "#FFF4E6",
-                              }}
-                            >
-                              {on ? "✓" : ""}
-                            </span>
-                            <span className="min-w-0 flex-1 break-words leading-tight">{scent}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-            <div className="flex gap-2">
-              <input
-                value={scentInput}
-                onChange={(e) => setScentInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addScent();
-                  }
-                }}
-                placeholder="Add a new scent not listed above"
-                className="flex-1 rounded-xl px-4 py-3 text-sm outline-none"
-                style={{ border: "1.5px solid rgba(0,0,0,0.15)", backgroundColor: "#FFFFFF", color: "#000000" }}
-              />
+        {!hideScents && (
+          <Card title="Scents">
+            <div className="flex gap-3">
               <button
                 type="button"
-                onClick={addScent}
-                className="rounded-xl px-4 py-3 text-sm font-semibold"
-                style={{ backgroundColor: "#EFE3C4", color: "#000000" }}
+                onClick={() => setIsScented(true)}
+                className="flex-1 rounded-xl border px-4 py-3 text-sm font-semibold"
+                style={{
+                  backgroundColor: isScented ? "#DE4B33" : "transparent",
+                  color: isScented ? "#FFF4E6" : "#000000",
+                  borderColor: "#DE4B33",
+                }}
               >
-                Add
+                Scented
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsScented(false)}
+                className="flex-1 rounded-xl border px-4 py-3 text-sm font-semibold"
+                style={{
+                  backgroundColor: !isScented ? "#DE4B33" : "transparent",
+                  color: !isScented ? "#FFF4E6" : "#000000",
+                  borderColor: "#DE4B33",
+                }}
+              >
+                Unscented
               </button>
             </div>
 
-            {scents.filter((s) => !existingScents.includes(s)).length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {scents
-                  .filter((s) => !existingScents.includes(s))
-                  .map((scent) => (
-                    <span
-                      key={scent}
-                      className="flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium"
-                      style={{ backgroundColor: "#EFE3C4", color: "#000000" }}
-                    >
-                      {scent}
-                      <button type="button" onClick={() => removeScent(scent)} style={{ color: "#DE4B33" }}>
-                        ×
+            <div className={isScented ? "" : "hidden"}>
+              {existingScents.length > 0 && (() => {
+                const q = scentSearch.trim().toLowerCase();
+
+                const visible = [...existingScents]
+                  .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }) || a.localeCompare(b))
+                  .filter((sc) => !q || sc.toLowerCase().includes(q));
+
+                const allSelected = existingScents.every((sc) => scents.includes(sc));
+
+                const byName: Record<string, string[]> = {};
+                existingScents.forEach((sc) => {
+                  const k = sc.trim().toLowerCase();
+                  if (!byName[k]) byName[k] = [];
+                  byName[k].push(sc);
+                });
+                const dupes = Object.values(byName).filter((v) => v.length > 1);
+
+                return (
+                  <div className="mb-4">
+                    <input
+                      value={scentSearch}
+                      onChange={(e) => setScentSearch(e.target.value)}
+                      placeholder="Search scents"
+                      className="mb-3 w-full rounded-xl px-4 py-2.5 text-sm outline-none"
+                      style={{ border: "1.5px solid rgba(0,0,0,0.15)", backgroundColor: "#FFFFFF", color: "#000000" }}
+                    />
+
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-xs" style={{ color: "rgba(0,0,0,0.55)" }}>
+                        {scents.length} selected
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (allSelected) {
+                            setScents(scents.filter((s) => !existingScents.includes(s)));
+                          } else {
+                            setScents([...new Set([...scents, ...existingScents])]);
+                          }
+                        }}
+                        className="text-xs font-semibold underline"
+                        style={{ color: "#DE4B33" }}
+                      >
+                        {allSelected ? "Clear all" : "Choose all"}
                       </button>
-                    </span>
-                  ))}
+                    </div>
+
+                    {dupes.length > 0 && (
+                      <p
+                        className="mb-2 rounded-lg px-3 py-2 text-[11px] leading-4"
+                        style={{ backgroundColor: "#EFE3C4", color: "rgba(0,0,0,0.7)" }}
+                      >
+                        Listed twice with different capitalization:{" "}
+                        {dupes.map((v) => v.join(" / ")).join(", ")}
+                      </p>
+                    )}
+
+                    {visible.length === 0 ? (
+                      <p className="py-4 text-center text-sm" style={{ color: "rgba(0,0,0,0.5)" }}>
+                        No scents match your search.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        {visible.map((scent) => {
+                          const on = scents.includes(scent);
+                          return (
+                            <button
+                              key={scent}
+                              type="button"
+                              onClick={() => (on ? removeScent(scent) : setScents([...scents, scent]))}
+                              className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] transition-colors"
+                              style={{
+                                backgroundColor: on ? "#FDEEEA" : "#FFFFFF",
+                                border: on ? "1.5px solid #DE4B33" : "1.5px solid rgba(0,0,0,0.12)",
+                                color: "#000000",
+                                fontWeight: on ? 600 : 400,
+                              }}
+                            >
+                              <span
+                                className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded text-[10px] font-bold"
+                                style={{
+                                  backgroundColor: on ? "#DE4B33" : "transparent",
+                                  border: on ? "1.5px solid #DE4B33" : "1.5px solid rgba(0,0,0,0.25)",
+                                  color: "#FFF4E6",
+                                }}
+                              >
+                                {on ? "✓" : ""}
+                              </span>
+                              <span className="min-w-0 flex-1 break-words leading-tight">{scent}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              <div className="flex gap-2">
+                <input
+                  value={scentInput}
+                  onChange={(e) => setScentInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addScent();
+                    }
+                  }}
+                  placeholder="Add a new scent not listed above"
+                  className="flex-1 rounded-xl px-4 py-3 text-sm outline-none"
+                  style={{ border: "1.5px solid rgba(0,0,0,0.15)", backgroundColor: "#FFFFFF", color: "#000000" }}
+                />
+                <button
+                  type="button"
+                  onClick={addScent}
+                  className="rounded-xl px-4 py-3 text-sm font-semibold"
+                  style={{ backgroundColor: "#EFE3C4", color: "#000000" }}
+                >
+                  Add
+                </button>
               </div>
-                        )}
-          </div>
-        </Card>
+
+              {scents.filter((s) => !existingScents.includes(s)).length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {scents
+                    .filter((s) => !existingScents.includes(s))
+                    .map((scent) => (
+                      <span
+                        key={scent}
+                        className="flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium"
+                        style={{ backgroundColor: "#EFE3C4", color: "#000000" }}
+                      >
+                        {scent}
+                        <button type="button" onClick={() => removeScent(scent)} style={{ color: "#DE4B33" }}>
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                </div>
+              )}
+            </div>
+          </Card>
         )}
         <Card title="Settings">
           <div>
@@ -1034,7 +1046,7 @@ export default function EditProductPage() {
                   Choose a category…
                 </option>
               )}
-                          {categoryOptions
+              {categoryOptions
                 // Only real shop categories are listed here.
                 .filter((c) => c.slug !== "customizable")
                 .map((c) => (
@@ -1046,7 +1058,7 @@ export default function EditProductPage() {
             </select>
           </div>
 
-                {!isBuilder && (
+          {!isBuilder && (
             <label className="flex items-center gap-3">
               <input
                 type="checkbox"
@@ -1077,31 +1089,31 @@ export default function EditProductPage() {
               </span>
             </span>
           </label>
-                 {!isBuilder && (
-          <label className="flex items-start gap-3">
-            <input
-              type="checkbox"
-              checked={showOrderCounter}
-              onChange={(e) => setShowOrderCounter(e.target.checked)}
-              className="mt-0.5 h-5 w-5"
-            />
-            <span className="text-sm font-medium" style={{ color: "#000000" }}>
-              Show "Your Order" counter on the product page
-              <span
-                className="block text-xs font-normal"
-                style={{ color: "rgba(0,0,0,0.55)" }}
-              >
-                              For products ordered in bulk. Customers see a list of what
-                they added with + / − buttons under Add to Cart.
+          {!isBuilder && (
+            <label className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                checked={showOrderCounter}
+                onChange={(e) => setShowOrderCounter(e.target.checked)}
+                className="mt-0.5 h-5 w-5"
+              />
+              <span className="text-sm font-medium" style={{ color: "#000000" }}>
+                Show "Your Order" counter on the product page
+                <span
+                  className="block text-xs font-normal"
+                  style={{ color: "rgba(0,0,0,0.55)" }}
+                >
+                  For products ordered in bulk. Customers see a list of what
+                  they added with + / − buttons under Add to Cart.
+                </span>
               </span>
-            </span>
-          </label>
+            </label>
           )}
         </Card>
-        <Card title="Photos & colors">
+        <Card title={`Photos & ${word}s`}>
           <div>
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide" style={{ color: "rgba(0,0,0,0.6)" }}>
-              Does this product have colors?
+              Does this product have {word}s?
             </label>
 
             <div className="flex gap-3">
@@ -1122,7 +1134,7 @@ export default function EditProductPage() {
                 onClick={() => {
                   if (!hasColors && plainImages.length > 0) {
                     const confirmed = window.confirm(
-                      "This product has photos that aren't attached to any color. Switching to colors means those photos won't be saved unless you add them to a color yourself. Continue?"
+                      `This product has photos that aren't attached to any ${word}. Switching to ${word}s means those photos won't be saved unless you add them to a ${word} yourself. Continue?`
                     );
                     if (!confirmed) return;
                   }
@@ -1135,7 +1147,7 @@ export default function EditProductPage() {
                   borderColor: "#DE4B33",
                 }}
               >
-                Yes — has colors
+                Yes — has {word}s
               </button>
             </div>
           </div>
@@ -1153,7 +1165,7 @@ export default function EditProductPage() {
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <label className="text-xs font-semibold uppercase tracking-wide" style={{ color: "rgba(0,0,0,0.6)" }}>
-                  Colors
+                  {Word}s
                 </label>
                 <button
                   type="button"
@@ -1161,7 +1173,7 @@ export default function EditProductPage() {
                   className="rounded-full px-4 py-1.5 text-xs font-semibold"
                   style={{ backgroundColor: "#EFE3C4", color: "#000000" }}
                 >
-                  + Add Color
+                  + Add {Word}
                 </button>
               </div>
 
@@ -1173,15 +1185,15 @@ export default function EditProductPage() {
                     style={{ border: "1.5px solid rgba(0,0,0,0.15)", backgroundColor: "#FFFDF8" }}
                   >
                     <div className="mb-3 flex flex-wrap items-center gap-3">
-                                           {!isScentOnlyProduct && (
-                       <ColorSquare
-  hex={color.hex}
-  image={
-    color.images[0] ??
-    color.options.flatMap((o) => o.images)[0]
-  }
-  onChange={(hex) => updateColor(color.key, { hex })}
-/>
+                      {!isScentOnlyProduct && (
+                        <ColorSquare
+                          hex={color.hex}
+                          image={
+                            color.images[0] ??
+                            color.options.flatMap((o) => o.images)[0]
+                          }
+                          onChange={(hex) => updateColor(color.key, { hex })}
+                        />
                       )}
 
                       {isScentOnlyProduct ? (
@@ -1209,7 +1221,7 @@ export default function EditProductPage() {
                         <input
                           value={color.name}
                           onChange={(e) => updateColor(color.key, { name: e.target.value })}
-                          placeholder="Color name (e.g. White)"
+                          placeholder={isItem ? "Item name (e.g. 20 cm)" : "Color name (e.g. White)"}
                           className="min-w-[140px] flex-1 rounded-xl px-3 py-2 text-sm outline-none"
                           style={{ border: "1.5px solid rgba(0,0,0,0.15)", backgroundColor: "#FFFFFF", color: "#000000" }}
                         />
@@ -1244,7 +1256,7 @@ export default function EditProductPage() {
                           border: "1.5px solid #DE4B33",
                         }}
                       >
-                        {color.soldOut ? "Sold out · tap to put back in stock" : "Mark this color sold out"}
+                        {color.soldOut ? "Sold out · tap to put back in stock" : `Mark this ${word} sold out`}
                       </button>
                     </div>
 
@@ -1270,7 +1282,7 @@ export default function EditProductPage() {
 
                     <div className="mb-3">
                       <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide" style={{ color: "rgba(0,0,0,0.5)" }}>
-                        Photos for this color
+                        Photos for this {word}
                       </p>
                       <ImageSlotPicker
                         images={color.images}
@@ -1378,7 +1390,7 @@ export default function EditProductPage() {
 
                 {colors.length === 0 && (
                   <p className="text-sm" style={{ color: "rgba(0,0,0,0.5)" }}>
-                    No colors added yet.
+                    No {word}s added yet.
                   </p>
                 )}
               </div>
