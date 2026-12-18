@@ -374,7 +374,8 @@ fetch("/api/send-order-confirmation", {
        orderNumber: placed.orderNumber,
     items: items.map((i) => ({
       productName: i.productName,
-      color: i.color,
+           color: i.color,
+      option: i.option,
       scent: i.scent,
       price: i.price,
       quantity: i.quantity,
@@ -564,15 +565,14 @@ fetch("/api/send-order-confirmation", {
                         <p className="break-words text-[10px] font-bold leading-4">
                           {item.productName}
                         </p>
-
-                        {(item.color || item.scent) && (
+                        {(item.color || item.option || item.scent) && (
                           <p
                             className="mt-0.5 text-[8px] leading-3"
                             style={{
                               color: "rgba(0,0,0,0.55)",
                             }}
                           >
-                            {[item.color, item.scent]
+                            {[item.color, item.option, item.scent]
                               .filter(Boolean)
                               .join(" / ")}
                           </p>
@@ -1144,14 +1144,14 @@ fetch("/api/send-order-confirmation", {
                       {item.productName}
                     </p>
 
-                    {(item.color || item.scent) && (
+                                       {(item.color || item.option || item.scent) && (
                       <p
                         className="truncate text-[10px]"
                         style={{
                           color: "rgba(0,0,0,0.5)",
                         }}
                       >
-                        {[item.color, item.scent]
+                        {[item.color, item.option, item.scent]
                           .filter(Boolean)
                           .join(" · ")}
                       </p>

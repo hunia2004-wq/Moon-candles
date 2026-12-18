@@ -525,9 +525,19 @@ async function deleteOrder(id: string) {
             )}
 
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold" style={{ color: "#000000" }}>
+                           <p className="text-sm font-semibold" style={{ color: "#000000" }}>
                 {item.productName}
               </p>
+              {item.option &&
+                item.option.trim().toLowerCase() !==
+                  item.color?.trim().toLowerCase() && (
+                  <span
+                    className="mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold"
+                    style={{ backgroundColor: `${ACCENT}1F`, color: ACCENT }}
+                  >
+                    {item.option}
+                  </span>
+                )}
               <p className="text-xs" style={{ color: MUTED }}>
                 {(() => {
                   const colorLower = item.color?.trim().toLowerCase();
@@ -542,7 +552,7 @@ async function deleteOrder(id: string) {
 
                   const noScent = item.productName === "Fan" || item.productName === "Tambourine";
                   const scentLabel = item.scent ? item.scent : noScent ? null : "Unscented";
-                  return [item.color, item.option, scentLabel].filter(Boolean).join(" · ");
+                  return [item.color, scentLabel].filter(Boolean).join(" · ");
                 })()}
               </p>
               {customizationNote(item) && (

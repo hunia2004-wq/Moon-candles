@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 type OrderItem = {
   productName: string;
   color?: string | null;
+  option?: string | null;
   scent?: string | null;
   price: number;
   quantity: number;
@@ -78,8 +79,8 @@ const resend = new Resend(apiKey);
                 ${item.productName}
               </div>
 
-              ${
-                item.color || item.scent
+                           ${
+                item.color || item.option || item.scent
                   ? `
                     <div
                       style="
@@ -88,7 +89,7 @@ const resend = new Resend(apiKey);
                         margin-bottom: 5px;
                       "
                     >
-                      ${[item.color, item.scent]
+                                          ${[item.color, item.option, item.scent]
                         .filter(Boolean)
                         .join(" · ")}
                     </div>

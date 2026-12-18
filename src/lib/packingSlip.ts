@@ -75,6 +75,12 @@ export function printPackingSlip(order: SlipOrder) {
         <tr>
           <td>
             <div class="name">${esc(item.productName)}</div>
+            ${
+              item.option &&
+              item.option.trim().toLowerCase() !== item.color?.trim().toLowerCase()
+                ? `<div class="name">${esc(item.option)}</div>`
+                : ""
+            }
             ${detail ? `<div class="muted">${esc(detail)}</div>` : ""}
             ${custom}
           </td>

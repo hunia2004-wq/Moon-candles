@@ -2343,10 +2343,23 @@ updatedCart.push({
   // selected Style option.
   const isUnscentedSelected =
     hasOptions && selectedOption?.name === "Unscented";
-
   const productScent = isUnscentedSelected ? null : selectedScent ?? null;
 
-  const baseLineId = createLineId(productColor, productScent);
+  // The chosen style/pack size (e.g. "30 grams"). Plain Candle already
+  // puts its size inside the color text above, so it's skipped here.
+  const productOption =
+    hasOptions &&
+    selectedOption?.name &&
+    normalizedProductName !== "plain candle"
+      ? selectedOption.name
+      : null;
+
+  // The option is part of the id, so 30 g and 60 g of the same color
+  // and scent stay separate cart lines.
+  const baseLineId = createLineId(
+    productOption ? `${productColor}-${productOption}` : productColor,
+    productScent
+  );
 
   const lineImage =
     selectedOption?.image_url ??
@@ -2396,8 +2409,9 @@ updatedCart.push({
     quantity: 1,
     scent: productScent,
     color: productColor,
-    image: lineImage,
+      image: lineImage,
     category: product.category,
+    option: productOption,
     customization: monogramCustomization,
   });
 }

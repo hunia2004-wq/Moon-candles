@@ -61,10 +61,12 @@ export type CartItem = {
   // category is set correctly when it's created.
   category?: string | null;
 
-  // Bloom Wand specific — its style ("With Photo", etc.) and, when
-  // that style is chosen, the front/back photos the customer
-  // uploaded. Optional so every other product's cart items
-  // are unaffected.
+  // The product's chosen style/size option, shown under the color and
+  // scent in the cart and on admin order lines. Bloom Wand uses it for
+  // "With Photo" / "Without Photo"; Mini Heart Melts uses it for the
+  // pack size ("30 grams", "60 grams", ...). The photo URLs below are
+  // Bloom Wand only. Optional so other products' cart items are
+  // unaffected.
   option?: string | null;
   photoUrlFront?: string | null;
   photoUrlBack?: string | null;
