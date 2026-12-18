@@ -710,9 +710,10 @@ function addComboOrderToCart() {
                       >
                         −
                       </button>
-                      <span className="text-sm w-5 text-center" style={{ color: "#000000" }}>
-                        {combo.quantity}
-                      </span>
+                                         <QuantityInput
+                        value={combo.quantity}
+                        onCommit={(n) => updateQuantity(combo.id, n - combo.quantity)}
+                      />
                       <button
                         onClick={() => updateQuantity(combo.id, 1)}
                         className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-semibold"
@@ -849,5 +850,46 @@ function PhotoUploadIcon() {
       <circle cx="9" cy="10" r="1.6" fill="#DE4B33" stroke="none" />
       <path d="M21 16l-5.5-5.5L9 17" />
     </svg>
+  );
+}
+function QuantityInput({
+  value,
+  onCommit,
+}: {
+  value: number;
+  onCommit: (n: number) => void;
+}) {
+  const [text, setText] = useState(String(value));
+
+  useEffect(() => {
+    setText(String(value));
+  }, [value]);
+
+  function commit() {
+    const n = parseInt(text, 10);
+    if (!n || n < 1) {
+      setText(String(value));
+      return;
+    }
+    const safe = Math.min(n, 999);
+    setText(String(safe));
+    if (safe !== value) onCommit(safe);
+  }
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      aria-label="Quantity"
+      value={text}
+      onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 3))}
+      onFocus={(e) => e.currentTarget.select()}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+      className="w-12 rounded-md py-0.5 text-center text-sm"
+      style={{ border: "1px solid #DE4B33", backgroundColor: "#FFFFFF", color: "#000000" }}
+    />
   );
 }

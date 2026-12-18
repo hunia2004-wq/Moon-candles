@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -14,6 +14,7 @@ import {
 } from "@/lib/cart";
 import { uploadCustomerImage } from "@/lib/uploadCustomerImage";
 import { optimized } from "@/lib/img";
+import QuantityInput from "@/app/components/QuantityInput";
 type OrderLine = {
   id: string;
   colorName: string;
@@ -43,10 +44,11 @@ export default function BloomWandBuilder({
   product: Product;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   /*
    * ============================================================
-   * PRODUCT NAME
+      * PRODUCT NAME
    * ============================================================
    */
 
@@ -79,7 +81,14 @@ export default function BloomWandBuilder({
    */
 
   const [selectedColorIndex, setSelectedColorIndex] =
-    useState(0);
+    useState(() => {
+      const wanted = searchParams.get("color")?.toLowerCase();
+      if (!wanted) return 0;
+      const found = (product.colors ?? []).findIndex(
+        (c) => c.name?.toLowerCase() === wanted
+      );
+      return found >= 0 ? found : 0;
+    });
 
   const [selectedOptionIndex, setSelectedOptionIndex] =
     useState(0);
@@ -292,7 +301,44 @@ const [uploadingBack, setUploadingBack] = useState(false);
       );
     };
   }, []);
+  // Opened from the shop card with ?color=Name: show that color's photo
+  useEffect(() => {
+    const wanted = searchParams.get("color")?.toLowerCase();
+    if (!wanted) return;
 
+    const colorIndex = colors.findIndex(
+      (c) => c.name?.toLowerCase() === wanted
+    );
+    if (colorIndex < 0) return;
+
+    let done = false;
+
+    const timers = [60, 250, 600].map((ms) =>
+      setTimeout(() => {
+        if (done) return;
+
+        const targetIndex = galleryItems.findIndex(
+          (item) => item.colorIndex === colorIndex
+        );
+        const container = imageScrollRef.current;
+        const slide = imageRefs.current[targetIndex];
+        if (targetIndex < 0 || !container || !slide) return;
+
+        const left =
+          slide.offsetLeft - (container.clientWidth - slide.clientWidth) / 2;
+
+        container.style.scrollBehavior = "auto";
+        container.scrollTo({ left: Math.max(0, left), behavior: "auto" });
+        container.style.scrollBehavior = "";
+
+        setSelectedImageIndex(targetIndex);
+        done = true;
+      }, ms)
+    );
+
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   /*
    * ============================================================
    * REHYDRATE CART
@@ -1810,9 +1856,12 @@ async function handleBackPhotoChange(
                   −
                 </button>
 
-                <span className="w-5 text-center text-sm font-semibold">
-                  {quantity}
-                </span>
+                               <QuantityInput
+                  value={quantity}
+                  onCommit={(n) => setQuantity(n)}
+                  className="h-8 w-12 rounded-full text-center text-sm font-semibold"
+                  style={{ border: `1px solid ${ACCENT}` }}
+                />
 
                 <button
                   type="button"
@@ -1960,11 +2009,14 @@ async function handleBackPhotoChange(
                                   −
                                 </button>
 
-                                <span className="w-5 text-center text-sm font-semibold">
-                                  {
-                                    line.quantity
+                                                                <QuantityInput
+                                  value={line.quantity}
+                                  onCommit={(n) =>
+                                    updateLineQuantity(line.id, n)
                                   }
-                                </span>
+                                  className="h-8 w-12 rounded-full text-center text-sm font-semibold"
+                                  style={{ border: `1px solid ${ACCENT}` }}
+                                />
 
                                 <button
                                   type="button"

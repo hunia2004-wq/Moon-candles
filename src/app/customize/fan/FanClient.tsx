@@ -26,6 +26,7 @@ import { shrinkImage } from "@/lib/shrinkImage";
 import { replaceCartItem } from "@/lib/cartEdit";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import QuantityInput from "@/app/components/QuantityInput";
 import { optimized } from "@/lib/img";
 const greatVibes = Great_Vibes({ subsets: ["latin"], weight: "400" });
 const dancing = Dancing_Script({ subsets: ["latin"] });
@@ -463,7 +464,13 @@ export default function CustomizeFanPage() {
 
   const otherSide: SideId =
     activeSide === "front" ? "back" : "front";
-
+  // Opened from the shop card with ?size=small or ?size=large
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("edit")) return; // edit mode loads its own size from the cart
+    const s = params.get("size");
+    if (s === "small" || s === "large") setSize(s);
+  }, []);
   /* -------------------------------------------------------------- */
   /* EDIT MODE: LOAD FROM CART                                      */
   /* -------------------------------------------------------------- */
@@ -2726,16 +2733,16 @@ export default function CustomizeFanPage() {
                     −
                   </button>
 
-                  <span
-                    className="w-10 text-center text-sm font-semibold !text-black"
+                               <QuantityInput
+                    value={orderQuantity}
+                    onCommit={(n) => setOrderQuantity(n)}
+                    className="h-8 w-12 rounded-full text-center text-sm font-semibold"
                     style={{
-                      color: "#000000",
-                      WebkitTextFillColor:
-                        "#000000",
+                      border: `1px solid ${ACCENT}`,
+                      WebkitTextFillColor: "#000000",
+                      colorScheme: "light",
                     }}
-                  >
-                    {orderQuantity}
-                  </span>
+                  />
 
                   <button
                     type="button"
@@ -2795,7 +2802,7 @@ export default function CustomizeFanPage() {
                               "#EFE3C4",
                           }}
                         >
-                          <div className="flex items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                             <div className="flex items-center gap-2">
                               <span
                                 className="h-4 w-4 rounded-full"
@@ -2852,19 +2859,18 @@ export default function CustomizeFanPage() {
                                 −
                               </button>
 
-                              <span
-                                className="w-5 text-center text-sm font-semibold"
+                                                       <QuantityInput
+                                value={line.quantity}
+                                onCommit={(n) =>
+                                  updateFanLineQuantity(line.id, n)
+                                }
+                                className="h-7 w-11 rounded-full text-center text-sm font-semibold"
                                 style={{
-                                  color:
-                                    "#000000",
-                                  WebkitTextFillColor:
-                                    "#000000",
-                                  colorScheme:
-                                    "light",
+                                  border: `1px solid ${ACCENT}`,
+                                  WebkitTextFillColor: "#000000",
+                                  colorScheme: "light",
                                 }}
-                              >
-                                {line.quantity}
-                              </span>
+                              />
 
                               <button
                                 type="button"

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { Product } from "@/lib/supabase/types";
 import { addToCart, updateCartItemQuantity, removeCartItem, getCart } from "@/lib/cart";
+import QuantityInput from "./QuantityInput";
 type OrderLine = {
   id: string;
   colorName: string;
@@ -1012,7 +1013,7 @@ const selectedOptionNameRef = useRef<string | null>(null);
   // If this option alone doesn't give more than one image, pull in
   // the color's other option(s) too, so the gallery — and its
   // arrows — still has something to browse.
-  if (items.length <= 1) {
+  if (items.length <= 1 && normalizedProductName !== "plain candle") {
     selectedColor.options?.forEach((opt) => {
       if (opt === selectedOption) return;
       addImages(opt.image_urls, selectedColor.name);
@@ -1180,6 +1181,42 @@ useEffect(() => {
 useEffect(() => {
   selectedOptionNameRef.current = selectedColor?.options?.[selectedOptionIndex]?.name ?? null;
 }, [selectedOptionIndex, selectedColor]);
+
+  // Opened from the shop card with ?size=small (150 ml) or ?size=large (380 ml)
+  useEffect(() => {
+    const s = searchParams.get("size");
+    if (s !== "small" && s !== "large") return;
+
+    // Wait until the page's own start-up resets have finished, then apply the size.
+    const timer = setTimeout(() => {
+      const options = product.colors?.[selectedColorIndexRef.current]?.options;
+      if (!options?.length) return;
+
+      const wanted = s === "small" ? "150" : "380";
+      let index = options.findIndex((o) => (o.name ?? "").includes(wanted));
+
+      if (index < 0) {
+        const byPrice = options
+          .map((o, i) => ({ i, price: Number(o.price ?? NaN) }))
+          .filter((x) => !Number.isNaN(x.price))
+          .sort((a, b) => a.price - b.price);
+
+        index =
+          byPrice.length >= 2
+            ? s === "small"
+              ? byPrice[0].i
+              : byPrice[byPrice.length - 1].i
+            : s === "small"
+            ? 0
+            : options.length - 1;
+      }
+
+      console.log("size from link:", s, "options:", options.map((o) => o.name), "picked:", index);
+      setSelectedOptionIndex(index);
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, [searchParams, product.id]);
   /*
    * ============================================================
    * HANDLE GALLERY SCROLL
@@ -1803,7 +1840,49 @@ if (closestIndex !== selectedImageIndexRef.current) {
     selectedOptionIndex,
     isColorScrollProduct,
   ]);
+  // Opened from the shop card with ?color=Name: show that color's photo
+  useEffect(() => {
+    if (!isColorScrollProduct) return;
 
+    const colorFromUrl = searchParams.get("color");
+    if (!colorFromUrl || !product.colors?.length) return;
+
+    const colorIndex = product.colors.findIndex(
+      (c) => c.name?.toLowerCase() === colorFromUrl.toLowerCase()
+    );
+    if (colorIndex < 0) return;
+
+    const targetIndex = galleryItems.findIndex(
+      (item) => item.colorIndex === colorIndex
+    );
+    if (targetIndex < 0) return;
+
+    let done = false;
+
+    // Tries a few times, because the photos may not be laid out yet
+    const timers = [60, 250, 600].map((ms) =>
+      setTimeout(() => {
+        if (done) return;
+
+        const container = imageScrollRef.current;
+        const slide = imageRefs.current[targetIndex];
+        if (!container || !slide) return;
+
+        const left =
+          slide.offsetLeft - (container.clientWidth - slide.clientWidth) / 2;
+
+        // Jump straight there instead of animating from the first photo
+        container.style.scrollBehavior = "auto";
+        container.scrollTo({ left: Math.max(0, left), behavior: "auto" });
+        container.style.scrollBehavior = "";
+
+        setSelectedImageIndex(targetIndex);
+        done = true;
+      }, ms)
+    );
+
+    return () => timers.forEach(clearTimeout);
+  }, [searchParams, product.id]);
   /*
    * ============================================================
    * GALLERY SCROLL LISTENER
@@ -3363,12 +3442,10 @@ onChange={(e) => setSelectedRibbon(e.target.value)}
                             >
                               −
                             </button>
-
-                            <span className="w-5 text-center text-sm font-semibold">
-                              {
-                                noorWhiteQuantity
-                              }
-                            </span>
+                                                     <QuantityInput
+                              value={noorWhiteQuantity}
+                              onCommit={(n) => updateNoorQuantity("White", n)}
+                            />
 
                             <button
                               type="button"
@@ -3438,11 +3515,10 @@ onChange={(e) => setSelectedRibbon(e.target.value)}
                               −
                             </button>
 
-                            <span className="w-5 text-center text-sm font-semibold">
-                              {
-                                noorGrayQuantity
-                              }
-                            </span>
+                                                       <QuantityInput
+                              value={noorGrayQuantity}
+                              onCommit={(n) => updateNoorQuantity("Gray", n)}
+                            />
 
                             <button
                               type="button"
@@ -3607,11 +3683,10 @@ onChange={(e) => setSelectedRibbon(e.target.value)}
                               −
                             </button>
 
-                            <span className="w-5 text-center text-sm font-semibold">
-                              {
-                                brideQuantity
-                              }
-                            </span>
+                                  <QuantityInput
+                              value={brideQuantity}
+                              onCommit={(n) => updateDuckQuantity("Bride", n)}
+                            />
 
                             <button
                               type="button"
@@ -3637,7 +3712,7 @@ onChange={(e) => setSelectedRibbon(e.target.value)}
                               className="ml-2 text-xs underline opacity-50 hover:opacity-100"
                             >
                               remove
-                            </button>
+                            </button> 
                           </div>
                         </div>
                       </div>
@@ -3681,11 +3756,10 @@ onChange={(e) => setSelectedRibbon(e.target.value)}
                               −
                             </button>
 
-                            <span className="w-5 text-center text-sm font-semibold">
-                              {
-                                groomQuantity
-                              }
-                            </span>
+                                                      <QuantityInput
+                              value={groomQuantity}
+                              onCommit={(n) => updateDuckQuantity("Groom", n)}
+                            />
 
                             <button
                               type="button"
@@ -3903,12 +3977,10 @@ onChange={(e) => setSelectedRibbon(e.target.value)}
                     >
                       −
                     </button>
-                    <span
-                      className="w-10 text-center text-sm font-semibold"
-                      style={{ color: "#000000" }}
-                    >
-                      {pocketHeartsQuantity}
-                    </span>
+                                      <QuantityInput
+                      value={pocketHeartsQuantity}
+                      onCommit={(n) => setPocketHeartsQuantity(n)}
+                    />
                     <button
                       type="button"
                       onClick={() => setPocketHeartsQuantity((q) => q + 1)}
@@ -4047,9 +4119,10 @@ onChange={(e) => setSelectedRibbon(e.target.value)}
                               >
                                 −
                               </button>
-                              <span className="w-5 text-center text-sm font-semibold">
-                                {line.quantity}
-                              </span>
+                             <QuantityInput
+  value={line.quantity}
+  onCommit={(n) => updatePocketHeartsQuantity(line.id, n)}
+/>
                               <button
                                 type="button"
                                 onClick={() => updatePocketHeartsQuantity(line.id, line.quantity + 1)}
@@ -4222,9 +4295,10 @@ onChange={(e) => setSelectedRibbon(e.target.value)}
                       −
                     </button>
 
-                    <span className="w-5 text-center text-sm font-semibold">
-                      {line.quantity}
-                    </span>
+                   <QuantityInput
+  value={line.quantity}
+  onCommit={(n) => updateNormalLineQuantity(line.id, n)}
+/>
 
                     <button
                       type="button"
@@ -4298,9 +4372,10 @@ onChange={(e) => setSelectedRibbon(e.target.value)}
           −
         </button>
 
-        <span className="w-6 text-center text-sm font-semibold">
-          {plainQuantity}
-        </span>
+               <QuantityInput
+          value={plainQuantity}
+          onCommit={(n) => setPlainQuantity(n)}
+        />
 
         <button
           type="button"
@@ -4366,9 +4441,10 @@ onChange={(e) => setSelectedRibbon(e.target.value)}
                     −
                   </button>
 
-                  <span className="w-5 text-center text-sm font-semibold">
-                    {line.quantity}
-                  </span>
+                <QuantityInput
+  value={line.quantity}
+  onCommit={(n) => updateTambourineLineQuantity(line.id, n)}
+/>
 
                   <button
                     type="button"

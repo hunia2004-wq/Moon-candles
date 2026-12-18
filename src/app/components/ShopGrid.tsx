@@ -733,7 +733,7 @@ function TambourineCard({
   tint: string;
   tag?: string | null;
 }) {
-  const [type, setType] = useState<TambType>("custom");
+  const [type, setType] = useState<TambType>("plain");
   const [sizeId, setSizeId] = useState<TambSize>("small");
 
   // Find the 12 cm / 20 cm option on the product (falls back to its position).
@@ -760,9 +760,12 @@ function TambourineCard({
 
   const scale = sizeId === "small" ? TAMB_SMALL_SCALE : 1;
 
-  const href =
-    type === "plain" ? `/product/${product.id}` : `/customize/tambourine?size=${sizeId}`;
-
+    const href =
+    type === "plain"
+      ? option?.name
+        ? `/product/${product.id}?color=${encodeURIComponent(option.name)}`
+        : `/product/${product.id}`
+      : `/customize/tambourine?size=${sizeId}`;
   return (
     <OptionCard
       href={href}
@@ -978,7 +981,7 @@ export default function ShopGrid({
               title={product.name}
               sizes={PLAIN_SIZES}
               initial="small"
-              hrefFor={() => `/product/${product.id}`}
+              hrefFor={(id) => `/product/${product.id}?size=${id}`}
               accent={accent}
               tint={tint}
               swatches={swatchList(product)}
@@ -1043,10 +1046,10 @@ export default function ShopGrid({
       })}
 
       {showCustomCard && (
-        <SizedCandleCard
+              <SizedCandleCard
           title="Custom Candle"
           sizes={CUSTOM_SIZES}
-          initial="large"
+          initial="small"
           hrefFor={(id) => `/customize?size=${id}`}
           accent={accent}
           tint={tintFor(category, accent)}

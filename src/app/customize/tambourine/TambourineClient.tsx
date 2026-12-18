@@ -36,6 +36,7 @@ import { replaceCartItem } from "@/lib/cartEdit";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { optimized } from "@/lib/img";
+import QuantityInput from "@/app/components/QuantityInput";
 const greatVibes = Great_Vibes({ subsets: ["latin"], weight: ["400"] });
 const dancingScript = Dancing_Script({ subsets: ["latin"], weight: ["700"] });
 const sacramento = Sacramento({ subsets: ["latin"], weight: ["400"] });
@@ -534,13 +535,20 @@ export default function CustomizeTambourinePage() {
 
   const selectedSize =
     SIZES.find((s) => s.id === size)!;
-
+  // A tambourine only counts as customized once something is on the drum
+  const hasDesign = layers.length > 0;
   const hasBackground = layers.some(
     (l) =>
       l.type === "fill" ||
       l.type === "pattern"
   );
-
+  // Opened from the shop card with ?size=small (12 cm) or ?size=large (20 cm)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("edit")) return; // edit mode loads its own size from the cart
+    const s = params.get("size");
+    if (s === "small" || s === "large") setSize(s);
+  }, []);
   /* -------------------------------------------------------------- */
   /* EDIT MODE: LOAD FROM CART                                      */
   /* -------------------------------------------------------------- */
@@ -1030,6 +1038,7 @@ export default function CustomizeTambourinePage() {
 
   // Edit mode: add a ribbon color, or add to the quantity if it's already there
   function addRibbonToEditedOrder() {
+    if (layers.length === 0) return;
     const existing = orderLines.find(
       (l) => l.ribbonColor === ribbonColor
     );
@@ -1071,6 +1080,11 @@ export default function CustomizeTambourinePage() {
 
     if (orderLines.length === 0) {
       alert("Add at least one ribbon color first.");
+      return;
+    }
+
+    if (layers.length === 0) {
+      alert("Please add a design or photo before saving.");
       return;
     }
 
@@ -1166,7 +1180,9 @@ export default function CustomizeTambourinePage() {
 
   // The line is added straight away. Its design picture is made in the
   // background and is waited for only when the order goes to the cart.
-  function addTambourineLineToOrder() {
+   function addTambourineLineToOrder() {
+    if (layers.length === 0) return;
+
     const hasAnyContent = layers.length > 0;
 
     const baseId = tambourineLineId(size, ribbonColor);
@@ -1267,7 +1283,8 @@ export default function CustomizeTambourinePage() {
   }
 
   async function addTambourineOrderToCart() {
-    if (!orderLines.length || addingToCart) return;
+      if (!orderLines.length || addingToCart) return;
+    if (orderLines.some((l) => l.layers.length === 0)) return;
 
     setAddingToCart(true);
 
@@ -2601,14 +2618,20 @@ className="group fixed left-6 top-[calc(var(--header-h,80px)+12px)] z-50 flex it
           </div>
         )}
 
-        <div className="flex items-center gap-4 mt-8">
+               {!hasDesign && (
+          <p className="mt-8 text-xs font-medium" style={{ color: ACCENT }}>
+            Add a design, photo, color or message to continue.
+          </p>
+        )}
+
+        <div className={`flex items-center gap-4 ${hasDesign ? "mt-8" : "mt-3"}`}>
                               <button
             type="button"
             onClick={() => {
-              if (photoUploading) return;
+              if (photoUploading || !hasDesign) return;
               openPreview();
             }}
-            disabled={photoUploading}
+            disabled={photoUploading || !hasDesign}
             className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-8 py-3 rounded-full text-sm md:text-base font-medium transition-all duration-150 hover:scale-[1.03] active:scale-[0.97] hover:brightness-90 active:brightness-75 disabled:cursor-not-allowed disabled:opacity-50"
             style={{
               backgroundColor: ACCENT,
@@ -2806,14 +2829,15 @@ className="group fixed left-6 top-[calc(var(--header-h,80px)+12px)] z-50 flex it
               −
             </button>
 
-            <span
-              className="w-10 text-center text-sm font-semibold"
+                       <QuantityInput
+              value={orderQuantity}
+              onCommit={(n) => setOrderQuantity(n)}
+              className="h-8 w-12 rounded-full text-center text-sm font-semibold"
               style={{
-                color: "#000000",
+                border: `1px solid ${ACCENT}`,
+                WebkitTextFillColor: "#000000",
               }}
-            >
-              {orderQuantity}
-            </span>
+            />
 
             <button
               type="button"
@@ -2868,7 +2892,7 @@ className="group fixed left-6 top-[calc(var(--header-h,80px)+12px)] z-50 flex it
                     backgroundColor: "#EFE3C4",
                   }}
                 >
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                     <div className="flex items-center gap-2">
                       <span
                         className="h-4 w-4 rounded-full"
@@ -2909,16 +2933,17 @@ className="group fixed left-6 top-[calc(var(--header-h,80px)+12px)] z-50 flex it
                         −
                       </button>
 
-                      <span
-                        className="w-5 text-center text-sm font-semibold !text-black"
+                                           <QuantityInput
+                        value={line.quantity}
+                        onCommit={(n) =>
+                          updateTambourineLineQuantity(line.id, n)
+                        }
+                        className="h-7 w-11 rounded-full text-center text-sm font-semibold"
                         style={{
-                          color: "#000000",
-                          WebkitTextFillColor:
-                            "#000000",
+                          border: `1px solid ${ACCENT}`,
+                          WebkitTextFillColor: "#000000",
                         }}
-                      >
-                        {line.quantity}
-                      </span>
+                      />
 
                       <button
                         type="button"
