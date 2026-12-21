@@ -23,7 +23,7 @@ export default function HeroCandlesImage({
       const rect = el.getBoundingClientRect();
       const next = {
         left: Math.round(rect.left + window.scrollX),
-        top: Math.round(rect.top + window.scrollY),
+        top: Math.round(rect.top + window.scrollY + (document.getElementById("site-scroll")?.scrollTop ?? 0)),
         width: Math.round(rect.width),
         height: Math.round(rect.height),
       };

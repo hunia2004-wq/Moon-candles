@@ -42,7 +42,7 @@ export default function FlyingCandle({ src, alt = "", zIndex = 30 }: Props) {
         return;
       }
 
-      const s = window.scrollY;
+      const s = window.scrollY + (document.getElementById("site-scroll")?.scrollTop ?? 0);
       const a = fromEl.getBoundingClientRect();
       const b = toEl.getBoundingClientRect();
 
@@ -85,12 +85,12 @@ export default function FlyingCandle({ src, alt = "", zIndex = 30 }: Props) {
     };
 
     schedule();
-    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("scroll", schedule, { passive: true, capture: true });
     window.addEventListener("resize", schedule);
     window.addEventListener("load", schedule);
 
     return () => {
-      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", schedule, { capture: true });
       window.removeEventListener("resize", schedule);
       window.removeEventListener("load", schedule);
       if (raf) cancelAnimationFrame(raf);
