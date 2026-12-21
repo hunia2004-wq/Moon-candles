@@ -29,9 +29,12 @@ export const metadata: Metadata = {
     locale: "en_EG",
     images: [{ url: DEFAULT_OG_IMAGE }],
   },
-  twitter: {
+   twitter: {
     card: "summary_large_image",
     images: [DEFAULT_OG_IMAGE],
+  },
+  other: {
+    "darkreader-lock": "true",
   },
 };
 
