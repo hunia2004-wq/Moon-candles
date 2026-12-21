@@ -626,7 +626,7 @@ function addComboOrderToCart() {
        
 
         {/* Step 3 — Color combo builder */}
-        <StepLabel n={3} title="Choose your color combos" />
+        <StepLabel n={2} title="Choose your color combos" />
         <p className="text-xs mb-3" style={{ color: "rgba(0,0,0,0.6)" }}>
          Each mini candle uses two colors. Pick a pair below, then choose the quantity and scent for each candle.
         </p>
@@ -678,7 +678,7 @@ function addComboOrderToCart() {
         {/* Step 4 — Per-combo quantity + per-unit scent */}
         {combos.length > 0 && (
           <>
-            <StepLabel n={4} title="Set quantity & scent for each candle" />
+<StepLabel n={3} title="Set quantity & scent for each candle" />
             <div className="flex flex-col gap-4 mb-8">
               {combos.map((combo) => {
 
