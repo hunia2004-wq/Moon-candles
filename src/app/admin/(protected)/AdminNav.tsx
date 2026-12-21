@@ -235,7 +235,7 @@ export default function AdminNav({ email }: { email: string; deletedCount?: numb
     }
 
     const channel = supabase
-      .channel(`admin-nav-orders-${Date.now()}`)
+      .channel(`admin-nav-orders-${Math.random().toString(36).slice(2)}`)
            .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "orders" },
