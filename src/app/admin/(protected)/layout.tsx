@@ -50,9 +50,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const deletedCount = (delP.count ?? 0) + (delO.count ?? 0) + (delC.count ?? 0);
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen" style={{ backgroundColor: "#FFF4E6" }}>
+    <div
+      className="flex h-dvh flex-col overflow-hidden md:h-auto md:min-h-screen md:flex-row md:overflow-visible"
+      style={{ backgroundColor: "#FFF4E6" }}
+    >
       <AdminNav email={user.email ?? ""} deletedCount={deletedCount} />
-      <main className="flex-1 px-6 py-8 md:px-10 md:py-10 overflow-y-auto">
+      <main className="min-h-0 flex-1 overflow-y-auto px-6 py-8 md:px-10 md:py-10">
         <ActingAs current={actingName} names={staffNames} />
         <EnablePush />
         {children}
