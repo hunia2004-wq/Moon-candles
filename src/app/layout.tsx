@@ -46,10 +46,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
+      <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      style={{ colorScheme: "only light", backgroundColor: "#efe3c4" }}
     >
+      <head>
+        <meta name="supported-color-schemes" content="light" />
+      </head>
       <body
         className="min-h-full flex flex-col"
         style={{ backgroundColor: "#efe3c4" }}
