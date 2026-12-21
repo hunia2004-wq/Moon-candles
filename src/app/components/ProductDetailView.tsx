@@ -3899,7 +3899,7 @@ onChange={(e) => setSelectedRibbon(e.target.value)}
                   className="mb-3 text-xs"
                   style={{ color: "rgba(0,0,0,0.55)" }}
                 >
-                  Pick a color above, add initials for it, set a quantity, then stage it — repeat with
+                  Pick a color above, add initials for it, set a quantity, then stage it and repeat with
                   another color or different initials, and add everything to your cart together.
                 </p>
 

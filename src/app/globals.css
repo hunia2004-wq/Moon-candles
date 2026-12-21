@@ -54,7 +54,7 @@ body {
   box-shadow: 0 8px 16px -4px rgba(90, 60, 30, 0.25);
 }
 :root {
-  color-scheme: light;
+  color-scheme: only light;
 }
 
 input,
