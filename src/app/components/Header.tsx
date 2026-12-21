@@ -50,7 +50,7 @@ export default function Header() {
 
   return (
    <div
-  ref={chromeRef}
+  style={{ backgroundColor: "#efe3c4" }}
   className="sticky top-0 z-50 before:absolute before:inset-x-0 before:bottom-full before:h-24 before:bg-[#efe3c4] before:content-['']"
 >
       <ConditionalPromoBanner />
