@@ -109,6 +109,7 @@ export default function CustomizeMiniPage() {
   const [pendingColorA, setPendingColorA] = useState<string>(COLORS[0]);
   const [pendingColorB, setPendingColorB] = useState<string>(COLORS[1]);
   const [scents, setScents] = useState<string[]>([]);
+  const [scentError, setScentError] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState<string | null>("giveaway");
 
@@ -160,16 +161,13 @@ export default function CustomizeMiniPage() {
         .single();
       if (error) {
         console.error("Failed to load scents:", error.message);
+        setScentError(true);
         return;
       }
+      if (!data?.scents?.length) setScentError(true);
       if (data?.scents?.length) {
         setScents(data.scents);
-        // give any candle that was staged without a scent the first one
-        setCombos((prev) =>
-          prev.map((c) =>
-            c.committed ? c : { ...c, scents: c.scents.map((s) => s || data.scents[0]) }
-          )
-        );
+        
       }
     }
     loadScents();
@@ -295,7 +293,7 @@ const photoInCart = getCart()
 
   function addCombo() {
     if (uploading) return;
-    const defaultScent = scents[0] ?? "";
+    const defaultScent = "";
     setCombos((prev) => [
       ...prev,
       {
@@ -394,7 +392,7 @@ function syncComboToCart(combo: ColorCombo) {
 
         const newQty = Math.max(1, c.quantity + delta);
         const newScents = [...c.scents];
-        while (newScents.length < newQty) newScents.push(scents[0] ?? "");
+        while (newScents.length < newQty) newScents.push("");
         newScents.length = newQty;
 
         return {
@@ -506,6 +504,7 @@ function addComboOrderToCart() {
   const totalPrice = totalQuantity * PRICE_PER_CANDLE;
   const hasPendingCombo = combos.some((c) => !c.committed);
   const hasDirty = combos.some((c) => c.committed && c.synced === false);
+  const missingScent = combos.some((c) => c.scents.some((s) => !s));
 
   return (
     <div style={{ backgroundColor: "#FFF4E6" }} className="w-full min-h-screen">
@@ -771,7 +770,7 @@ function addComboOrderToCart() {
                           className="flex-1 text-xs rounded-md px-2 py-1.5"
                           style={{ border: "1px solid #DE4B33", backgroundColor: "#FFFFFF", color: "#000000" }}
                         >
-                          {scents.length === 0 && <option value="">Loading scents...</option>}
+                          <option value="" disabled>{scents.length ? "Choose a scent" : scentError ? "Couldn't load scents, please refresh" : "Loading scents..."}</option>
                           {scents.map((s) => (
                             <option key={s} value={s}>{s}</option>
                           ))}
@@ -794,12 +793,16 @@ function addComboOrderToCart() {
           <button
             type="button"
             onClick={saveAllChanges}
-            disabled={uploading}
+            disabled={uploading || missingScent}
             className="mb-3 w-full rounded-full border-2 py-3 text-sm font-bold transition-all duration-150 hover:scale-[1.02] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
             style={{ borderColor: "#DE4B33", color: "#DE4B33" }}
           >
             {uploading ? "Uploading photo…" : "Save changes to cart"}
           </button>
+        )}
+
+        {missingScent && scents.length > 0 && (
+          <p className="mb-3 text-xs" style={{ color: "#DE4B33" }}>Choose a scent for every candle to continue.</p>
         )}
 
         {/* Summary + checkout */}
@@ -816,7 +819,7 @@ function addComboOrderToCart() {
         </div>
 
                <button
-              disabled={!hasPendingCombo || uploading || scents.length === 0}
+              disabled={!hasPendingCombo || uploading || missingScent}
           onClick={addComboOrderToCart}
           className="w-full inline-flex items-center justify-center gap-2 px-10 py-3.5 rounded-full text-sm md:text-base font-semibold transition-colors disabled:opacity-40"
           style={{ backgroundColor: "#DE4B33", color: "#FFF4E6" }}
