@@ -303,7 +303,7 @@ export default function AdminNav({ email }: { email: string; deletedCount?: numb
       {/* row next to it. Only visible below md.                       */}
       {/* ---------------------------------------------------------- */}
       <header
-        className="md:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 h-14"
+        className="md:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 h-14 before:absolute before:inset-x-0 before:bottom-full before:h-24 before:bg-inherit before:content-['']"
         style={{ backgroundColor: "#FFF9F0", borderBottom: "1.5px solid rgba(0,0,0,0.08)" }}
       >
         <button
