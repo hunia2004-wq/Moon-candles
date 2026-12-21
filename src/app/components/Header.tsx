@@ -48,52 +48,43 @@ export default function Header() {
     };
   }, []);
 
-    return (
-    <>
-      <div
-        ref={chromeRef}
-        className="fixed inset-x-0 top-0 z-50"
+  return (
+    <div ref={chromeRef} className="sticky top-0 z-50">
+      <ConditionalPromoBanner />
+
+      <header
+        className="relative flex h-20 items-center justify-between px-4 md:h-24"
         style={{ backgroundColor: "#efe3c4" }}
       >
-        <ConditionalPromoBanner />
+        <HamburgerMenu />
 
-        <header
-          className="relative flex h-20 items-center justify-between px-4 md:h-24"
-          style={{ backgroundColor: "#efe3c4" }}
+        <Link
+          href="/"
+          aria-label="Moon Candles home"
+          className="absolute left-1/2 top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center"
         >
-          <HamburgerMenu />
+          <img
+                       src={optimized(LOGO_URL, 384)}
+            alt="Moon Candles"
+            className={LOGO_SIZE.header}
+          />
+        </Link>
 
-          <Link
-            href="/"
-            aria-label="Moon Candles home"
-            className="absolute left-1/2 top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center"
-          >
-            <img
-              src={optimized(LOGO_URL, 384)}
-              alt="Moon Candles"
-              className={LOGO_SIZE.header}
-            />
-          </Link>
+        <Link href="/cart" aria-label="Cart" className="relative">
+          <ShoppingCart size={20} style={{ color: "#000000" }} />
 
-          <Link href="/cart" aria-label="Cart" className="relative">
-            <ShoppingCart size={20} style={{ color: "#000000" }} />
+          {count > 0 && (
+            <span
+              className="absolute -right-2 -top-2 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold"
+              style={{ backgroundColor: "#DE4B33", color: "#FFF4E6" }}
+            >
+              {count}
+            </span>
+          )}
+        </Link>
 
-            {count > 0 && (
-              <span
-                className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold"
-                style={{ backgroundColor: "#DE4B33", color: "#FFF4E6" }}
-              >
-                {count}
-              </span>
-            )}
-          </Link>
-
-          <CartDrawer />
-        </header>
-      </div>
-
-      {/* keeps the page from hiding under the fixed header */}
-      <div aria-hidden className="shrink-0" style={{ height: "var(--header-h, 5rem)" }} />
-    </>
+        <CartDrawer />
+      </header>
+    </div>
   );
 }
