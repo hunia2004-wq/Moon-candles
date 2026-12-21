@@ -156,8 +156,7 @@ export default function CustomizeMiniPage() {
       const { data, error } = await supabase
         .from("products")
         .select("scents")
-        .not("scents", "is", null)
-        .limit(1)
+        .eq("id", 32)
         .single();
       if (error) {
         console.error("Failed to load scents:", error.message);
@@ -165,6 +164,12 @@ export default function CustomizeMiniPage() {
       }
       if (data?.scents?.length) {
         setScents(data.scents);
+        // give any candle that was staged without a scent the first one
+        setCombos((prev) =>
+          prev.map((c) =>
+            c.committed ? c : { ...c, scents: c.scents.map((s) => s || data.scents[0]) }
+          )
+        );
       }
     }
     loadScents();
@@ -811,7 +816,7 @@ function addComboOrderToCart() {
         </div>
 
                <button
-              disabled={!hasPendingCombo || uploading}
+              disabled={!hasPendingCombo || uploading || scents.length === 0}
           onClick={addComboOrderToCart}
           className="w-full inline-flex items-center justify-center gap-2 px-10 py-3.5 rounded-full text-sm md:text-base font-semibold transition-colors disabled:opacity-40"
           style={{ backgroundColor: "#DE4B33", color: "#FFF4E6" }}
