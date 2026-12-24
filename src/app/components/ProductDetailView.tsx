@@ -25,7 +25,7 @@ import { uploadCustomerImage } from "@/lib/uploadCustomerImage";
 import HandmadeNote from "./HandmadeNote";
 import { shrinkImage } from "@/lib/shrinkImage";
 import { fetchScentStock, type ScentStockRules } from "@/lib/scentStock";
-import { createClient } from "@/lib/supabase/client";
+
 type GalleryItem = {
   url: string;
   colorName: string | null;
@@ -175,9 +175,11 @@ const CATEGORY_ACCENTS: Record<string, { accent: string; dark: string }> = {
 export default function ProductDetailView({
   product,
   isMenuOpen = false,
+  categoryAccents,
 }: {
   product: Product;
   isMenuOpen?: boolean;
+  categoryAccents: Record<string, string>;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -331,22 +333,7 @@ export default function ProductDetailView({
       product.category === "giveaway");
   const paletteKey = legacyGiveaway ? "giveaway" : product.category ?? "candle";
 
-  const [categoryAccent, setCategoryAccent] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    createClient()
-      .from("categories")
-      .select("accent")
-      .eq("slug", paletteKey)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!cancelled) setCategoryAccent(data?.accent ?? null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [paletteKey]);
+  const categoryAccent = categoryAccents[paletteKey] ?? null;
 
   const fallbackPalette =
     CATEGORY_ACCENTS[paletteKey] ?? CATEGORY_ACCENTS.candle;

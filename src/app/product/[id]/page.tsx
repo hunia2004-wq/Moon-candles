@@ -1,10 +1,27 @@
 import { notFound } from "next/navigation";
+import { createClient } from "@supabase/supabase-js";
 import ProductDetailView from "@/app/components/ProductDetailView";
 import BloomWandBuilder from "@/app/components/BloomWandBuilder";
 import { productMeta } from "@/lib/seo";
 import { getProductById } from "@/lib/products";
 
 export const dynamic = "force-dynamic";
+
+async function getCategoryAccents(): Promise<Record<string, string>> {
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
+  const { data, error } = await supabase
+    .from("categories")
+    .select("slug, accent");
+
+  if (error) console.error("Failed to load category accents:", error.message);
+
+  return Object.fromEntries(
+    (data ?? []).filter((c) => c.accent).map((c) => [c.slug, c.accent])
+  );
+}
 
 export async function generateMetadata({
   params,
@@ -32,5 +49,13 @@ export default async function ProductDetail({
     return <BloomWandBuilder product={product} />;
   }
 
-  return <ProductDetailView key={product.id} product={product} />;
+  const categoryAccents = await getCategoryAccents();
+
+  return (
+    <ProductDetailView
+      key={product.id}
+      product={product}
+      categoryAccents={categoryAccents}
+    />
+  );
 }
