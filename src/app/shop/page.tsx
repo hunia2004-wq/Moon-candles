@@ -27,6 +27,7 @@ type Category = {
   sort_order: number;
   is_visible: boolean;
   accent: string | null;
+    subtitle: string | null;
 };
 
 // Turns whatever is in the URL into a real category slug.
@@ -60,7 +61,7 @@ export default async function Shop({
       .order("created_at", { ascending: true }),
     supabase
       .from("categories")
-         .select("slug, name, sort_order, is_visible, accent")
+      .select("slug, name, sort_order, is_visible, accent, subtitle")
       .eq("is_visible", true)
       .order("sort_order", { ascending: true }),
   ]);
@@ -74,13 +75,16 @@ export default async function Shop({
 
   const products = productsRes.data ?? [];
   const categories = (categoriesRes.data ?? []) as Category[];
-
+  const visibleSlugs = new Set(categories.map((c) => c.slug));
+  const visibleProducts = categoriesRes.error
+    ? products
+    : products.filter((p) => visibleSlugs.has(p.category));
   const category = resolveCategory(rawCategory, categories);
   const activeCategory = categories.find((c) => c.slug === category);
   const { title, subtitle, accent } = activeCategory
     ? {
         title: activeCategory.name,
-        subtitle: CATEGORY_SUBTITLES[activeCategory.slug] ?? DEFAULT_SUBTITLE,
+        subtitle: activeCategory.subtitle || DEFAULT_SUBTITLE,
         accent: accentOf(activeCategory.accent),
       }
     : SHOP_ALL;
@@ -136,7 +140,7 @@ export default async function Shop({
         </div>
 
               <ShopGrid
-          products={products}
+          products={visibleProducts}
           accent={accent}
           category={category}
         />

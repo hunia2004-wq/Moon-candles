@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { logAdminActivity } from "@/lib/logAdminActivity";
 import { DEFAULT_CATEGORY_ACCENT, accentOf } from "@/lib/categoryColors";
+import { fraunces, dancing } from "@/lib/menuFonts";
 
 type Category = {
   id: string;
@@ -13,7 +14,12 @@ type Category = {
   sort_order: number;
   is_visible: boolean;
   accent: string | null;
+  menu_placement: string | null;
+  menu_font: string | null;
+  subtitle: string | null;
 };
+
+type Placement = "shop" | "below_policy";
 
 const PRESET_COLORS = [
   { name: "Taupe", hex: "#8C8680" },
@@ -24,6 +30,28 @@ const PRESET_COLORS = [
   { name: "Terracotta", hex: "#DE4B33" },
   { name: "Gold", hex: "#C9A66B" },
   { name: "Teal", hex: "#5F8A8B" },
+];
+
+const PLACEMENTS: { value: Placement; label: string; hint: string }[] = [
+  { value: "shop", label: "Normal", hint: "Under Shop All" },
+  { value: "below_policy", label: "Seasonal", hint: "Below Return Policy" },
+];
+
+// Keep these keys and fonts the same as MENU_FONTS in HamburgerMenu.tsx
+const FONTS = [
+  { value: "default", label: "Default", family: "inherit", style: "normal" },
+  {
+    value: "serif",
+    label: "Elegant serif",
+    family: fraunces.style.fontFamily,
+    style: "normal",
+  },
+  {
+    value: "script",
+    label: "Handwritten",
+    family: dancing.style.fontFamily,
+    style: "normal",
+  },
 ];
 
 function slugify(text: string) {
@@ -124,6 +152,94 @@ function ColorPicker({
   );
 }
 
+function MenuSettings({
+  name,
+  color,
+  placement,
+  font,
+  onPlacement,
+  onFont,
+}: {
+  name: string;
+  color: string;
+  placement: Placement;
+  font: string;
+  onPlacement: (p: Placement) => void;
+  onFont: (f: string) => void;
+}) {
+  const labelClass = "mb-2 block text-xs font-semibold uppercase tracking-wide";
+  const labelStyle = { color: "rgba(0,0,0,0.6)" };
+
+  function choiceStyle(selected: boolean) {
+    return {
+      border: selected ? "2px solid #000000" : "1.5px solid rgba(0,0,0,0.15)",
+      backgroundColor: "#FFFFFF",
+    };
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <span className={labelClass} style={labelStyle}>
+          Place in menu
+        </span>
+        <div className="grid grid-cols-2 gap-2">
+          {PLACEMENTS.map((p) => (
+            <button
+              key={p.value}
+              type="button"
+              aria-pressed={placement === p.value}
+              onClick={() => onPlacement(p.value)}
+              className="rounded-xl px-3 py-2 text-left"
+              style={choiceStyle(placement === p.value)}
+            >
+              <span className="block text-sm font-bold" style={{ color: "#000000" }}>
+                {p.label}
+              </span>
+              <span className="block text-xs" style={{ color: "rgba(0,0,0,0.5)" }}>
+                {p.hint}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {placement === "below_policy" && (
+        <div>
+          <span className={labelClass} style={labelStyle}>
+            Font
+          </span>
+          <div className="flex flex-col gap-2">
+            {FONTS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={font === f.value}
+                onClick={() => onFont(f.value)}
+                className="flex items-center justify-between gap-3 rounded-xl px-3 py-2"
+                style={choiceStyle(font === f.value)}
+              >
+                <span
+                  className="truncate text-xl"
+                  style={{ fontFamily: f.family, fontStyle: f.style, color }}
+                >
+                  {name.trim() || "Christmas Drop"}
+                </span>
+                <span
+                  className="flex-shrink-0 text-xs"
+                  style={{ color: "rgba(0,0,0,0.5)" }}
+                >
+                  {f.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminCategoriesPage() {
   const router = useRouter();
 
@@ -134,13 +250,21 @@ export default function AdminCategoriesPage() {
 
   const [newName, setNewName] = useState("");
   const [newColor, setNewColor] = useState(DEFAULT_CATEGORY_ACCENT);
+  const [newPlacement, setNewPlacement] = useState<Placement>("shop");
+  const [newFont, setNewFont] = useState("default");
+  const [newSubtitle, setNewSubtitle] = useState("");
   const [adding, setAdding] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [editSubtitle, setEditSubtitle] = useState("");
 
   const [colorEditId, setColorEditId] = useState<string | null>(null);
   const [colorDraft, setColorDraft] = useState(DEFAULT_CATEGORY_ACCENT);
+
+  const [menuEditId, setMenuEditId] = useState<string | null>(null);
+  const [placementDraft, setPlacementDraft] = useState<Placement>("shop");
+  const [fontDraft, setFontDraft] = useState("default");
 
   async function load() {
     const supabase = createClient();
@@ -148,7 +272,7 @@ export default function AdminCategoriesPage() {
     const [catRes, prodRes] = await Promise.all([
       supabase
         .from("categories")
-        .select("id, slug, name, sort_order, is_visible, accent")
+        .select("id, slug, name, sort_order, is_visible, accent, menu_placement, menu_font, subtitle")
         .order("sort_order", { ascending: true }),
       supabase.from("products").select("category").is("deleted_at", null),
     ]);
@@ -207,6 +331,9 @@ export default function AdminCategoriesPage() {
       sort_order: nextOrder,
       is_visible: true,
       accent: newColor,
+      menu_placement: newPlacement,
+      menu_font: newFont,
+      subtitle: newSubtitle.trim() || null,
     });
 
     setAdding(false);
@@ -221,11 +348,14 @@ export default function AdminCategoriesPage() {
       entityType: "category",
       entityId: slug,
       entityLabel: name,
-      details: { slug, accent: newColor },
+      details: { slug, accent: newColor, placement: newPlacement, font: newFont },
     });
 
     setNewName("");
+    setNewSubtitle("");
     setNewColor(DEFAULT_CATEGORY_ACCENT);
+    setNewPlacement("shop");
+    setNewFont("default");
     await load();
     router.refresh();
   }
@@ -240,7 +370,7 @@ export default function AdminCategoriesPage() {
     const supabase = createClient();
     const { error: updateError } = await supabase
       .from("categories")
-      .update({ name })
+      .update({ name, subtitle: editSubtitle.trim() || null })
       .eq("id", cat.id);
 
     if (updateError) {
@@ -283,6 +413,32 @@ export default function AdminCategoriesPage() {
     });
 
     setColorEditId(null);
+    setError(null);
+    await load();
+    router.refresh();
+  }
+
+  async function saveMenu(cat: Category) {
+    const supabase = createClient();
+    const { error: updateError } = await supabase
+      .from("categories")
+      .update({ menu_placement: placementDraft, menu_font: fontDraft })
+      .eq("id", cat.id);
+
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+
+    logAdminActivity({
+      action: "category.menu_changed",
+      entityType: "category",
+      entityId: cat.slug,
+      entityLabel: cat.name,
+      details: { placement: placementDraft, font: fontDraft },
+    });
+
+    setMenuEditId(null);
     setError(null);
     await load();
     router.refresh();
@@ -370,6 +526,16 @@ export default function AdminCategoriesPage() {
     color: "#000000",
   };
 
+  const actionClass = "rounded-xl py-2.5 text-center text-xs font-semibold";
+
+  function actionStyle(active = false, color = "#000000") {
+    return {
+      color: active ? "#FFF4E6" : color,
+      backgroundColor: active ? "#000000" : "#FFFFFF",
+      border: "1px solid rgba(0,0,0,0.1)",
+    };
+  }
+
   return (
     <div className="mx-auto max-w-2xl">
       <button
@@ -428,6 +594,24 @@ export default function AdminCategoriesPage() {
 
           <div>
             <label
+              htmlFor="new-subtitle"
+              className="mb-1 block text-xs font-semibold uppercase tracking-wide"
+              style={{ color: "rgba(0,0,0,0.6)" }}
+            >
+              Page subtitle
+            </label>
+            <input
+              id="new-subtitle"
+              value={newSubtitle}
+              onChange={(e) => setNewSubtitle(e.target.value)}
+              placeholder="e.g. Here for the holidays"
+              className="w-full rounded-xl px-4 py-3 text-sm outline-none"
+              style={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label
               className="mb-2 block text-xs font-semibold uppercase tracking-wide"
               style={{ color: "rgba(0,0,0,0.6)" }}
             >
@@ -435,6 +619,15 @@ export default function AdminCategoriesPage() {
             </label>
             <ColorPicker value={newColor} onChange={setNewColor} />
           </div>
+
+          <MenuSettings
+            name={newName}
+            color={newColor}
+            placement={newPlacement}
+            font={newFont}
+            onPlacement={setNewPlacement}
+            onFont={setNewFont}
+          />
 
           <button
             type="button"
@@ -452,152 +645,197 @@ export default function AdminCategoriesPage() {
       {loading ? (
         <p style={{ color: "#000000" }}>Loading...</p>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           {categories.map((cat, index) => {
             const count = counts[cat.slug] ?? 0;
             const editing = editingId === cat.id;
             const colorEditing = colorEditId === cat.id;
+            const menuEditing = menuEditId === cat.id;
 
             return (
               <div
                 key={cat.id}
-                className="flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3"
+                className="rounded-2xl p-4"
                 style={{
                   border: "1px solid rgba(0,0,0,0.08)",
                   backgroundColor: "#FFF9F0",
                   opacity: cat.is_visible ? 1 : 0.65,
                 }}
               >
-                <div className="flex flex-col">
-                  <button
-                    type="button"
-                    onClick={() => move(index, -1)}
-                    disabled={index === 0}
-                    aria-label="Move up"
-                    className="text-xs leading-none"
-                    style={{ color: "#000000", opacity: index === 0 ? 0.2 : 0.7 }}
-                  >
-                    ▲
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => move(index, 1)}
-                    disabled={index === categories.length - 1}
-                    aria-label="Move down"
-                    className="mt-1 text-xs leading-none"
+                {/* Top row: color, name, details, order arrows */}
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="h-8 w-8 flex-shrink-0 rounded-full"
                     style={{
-                      color: "#000000",
-                      opacity: index === categories.length - 1 ? 0.2 : 0.7,
+                      backgroundColor: accentOf(cat.accent),
+                      border: "1px solid rgba(0,0,0,0.15)",
                     }}
-                  >
-                    ▼
-                  </button>
+                  />
+
+                  <div className="min-w-0 flex-1">
+                    {editing ? (
+                      <div className="flex flex-col gap-2">
+                        <input
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") saveRename(cat);
+                            if (e.key === "Escape") setEditingId(null);
+                          }}
+                          aria-label="Category name"
+                          placeholder="Category name"
+                          autoFocus
+                          className="w-full rounded-lg px-3 py-1.5 text-sm outline-none"
+                          style={inputStyle}
+                        />
+                        <input
+                          value={editSubtitle}
+                          onChange={(e) => setEditSubtitle(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") saveRename(cat);
+                            if (e.key === "Escape") setEditingId(null);
+                          }}
+                          aria-label="Page subtitle"
+                          placeholder="Page subtitle"
+                          className="w-full rounded-lg px-3 py-1.5 text-sm outline-none"
+                          style={inputStyle}
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <p
+                          className="break-words font-serif text-lg font-bold leading-tight"
+                          style={{ color: "#000000" }}
+                        >
+                          {cat.name}
+                        </p>
+                        <p className="mt-1 text-xs" style={{ color: "rgba(0,0,0,0.5)" }}>
+                          {count} product{count === 1 ? "" : "s"}
+                          {cat.menu_placement === "below_policy" && " · Seasonal"}
+                          {!cat.is_visible && " · Hidden on site"}
+                        </p>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="flex flex-shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => move(index, -1)}
+                      disabled={index === 0}
+                      aria-label="Move up"
+                      className="h-8 w-8 rounded-full text-xs disabled:opacity-25"
+                      style={actionStyle()}
+                    >
+                      ▲
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => move(index, 1)}
+                      disabled={index === categories.length - 1}
+                      aria-label="Move down"
+                      className="h-8 w-8 rounded-full text-xs disabled:opacity-25"
+                      style={actionStyle()}
+                    >
+                      ▼
+                    </button>
+                  </div>
                 </div>
 
-                <span
-                  aria-hidden="true"
-                  className="h-5 w-5 flex-shrink-0 rounded-full"
-                  style={{
-                    backgroundColor: accentOf(cat.accent),
-                    border: "1px solid rgba(0,0,0,0.15)",
-                  }}
-                />
-
-                <div className="min-w-0 flex-1">
-                  {editing ? (
-                    <input
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") saveRename(cat);
-                        if (e.key === "Escape") setEditingId(null);
+                {/* Bottom row: actions */}
+                {editing ? (
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => saveRename(cat)}
+                      className={actionClass}
+                      style={{ backgroundColor: "#DE4B33", color: "#FFF4E6" }}
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingId(null)}
+                      className={actionClass}
+                      style={actionStyle()}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-3 grid grid-cols-5 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setColorEditId(null);
+                        setMenuEditId(null);
+                        setEditingId(cat.id);
+                        setEditName(cat.name);
+                        setEditSubtitle(cat.subtitle ?? "");
                       }}
-                      autoFocus
-                      className="w-full rounded-lg px-3 py-1.5 text-sm outline-none"
-                      style={inputStyle}
-                    />
-                  ) : (
-                    <p className="truncate font-serif text-base font-bold" style={{ color: "#000000" }}>
-                      {cat.name}
-                    </p>
-                  )}
-                  <p className="text-xs" style={{ color: "rgba(0,0,0,0.5)" }}>
-                    {count} product{count === 1 ? "" : "s"}
-                    {!cat.is_visible && " · hidden on site"}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
-                  {editing ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => saveRename(cat)}
-                        style={{ color: "#DE4B33" }}
-                        className="underline"
-                      >
-                        Save
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(null)}
-                        style={{ color: "rgba(0,0,0,0.55)" }}
-                        className="underline"
-                      >
-                        Cancel
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingId(cat.id);
-                          setEditName(cat.name);
-                        }}
-                        style={{ color: "#000000" }}
-                        className="underline"
-                      >
-                        Rename
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (colorEditing) {
-                            setColorEditId(null);
-                          } else {
-                            setColorEditId(cat.id);
-                            setColorDraft(accentOf(cat.accent));
-                          }
-                        }}
-                        style={{ color: "#000000" }}
-                        className="underline"
-                      >
-                        Color
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleVisible(cat)}
-                        style={{ color: "#000000" }}
-                        className="underline"
-                      >
-                        {cat.is_visible ? "Hide" : "Show"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(cat)}
-                        style={{ color: "#DE4B33" }}
-                        className="underline"
-                      >
-                        Delete
-                      </button>
-                    </>
-                  )}
-                </div>
+                      className={actionClass}
+                      style={actionStyle()}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (colorEditing) {
+                          setColorEditId(null);
+                        } else {
+                          setMenuEditId(null);
+                          setColorEditId(cat.id);
+                          setColorDraft(accentOf(cat.accent));
+                        }
+                      }}
+                      className={actionClass}
+                      style={actionStyle(colorEditing)}
+                    >
+                      Color
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (menuEditing) {
+                          setMenuEditId(null);
+                        } else {
+                          setColorEditId(null);
+                          setMenuEditId(cat.id);
+                          setPlacementDraft(
+                            cat.menu_placement === "below_policy" ? "below_policy" : "shop"
+                          );
+                          setFontDraft(cat.menu_font ?? "default");
+                        }
+                      }}
+                      className={actionClass}
+                      style={actionStyle(menuEditing)}
+                    >
+                      Menu
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleVisible(cat)}
+                      className={actionClass}
+                      style={actionStyle()}
+                    >
+                      {cat.is_visible ? "Hide" : "Show"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(cat)}
+                      className={actionClass}
+                      style={actionStyle(false, "#DE4B33")}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
 
                 {colorEditing && (
                   <div
-                    className="flex w-full flex-col gap-3 rounded-xl p-3"
+                    className="mt-3 flex flex-col gap-3 rounded-xl p-3"
                     style={{ backgroundColor: "#EFE3C4" }}
                   >
                     <ColorPicker value={colorDraft} onChange={setColorDraft} />
@@ -613,6 +851,40 @@ export default function AdminCategoriesPage() {
                       <button
                         type="button"
                         onClick={() => setColorEditId(null)}
+                        className="underline"
+                        style={{ color: "rgba(0,0,0,0.55)" }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {menuEditing && (
+                  <div
+                    className="mt-3 flex flex-col gap-3 rounded-xl p-3"
+                    style={{ backgroundColor: "#EFE3C4" }}
+                  >
+                    <MenuSettings
+                      name={cat.name}
+                      color={accentOf(cat.accent)}
+                      placement={placementDraft}
+                      font={fontDraft}
+                      onPlacement={setPlacementDraft}
+                      onFont={setFontDraft}
+                    />
+                    <div className="flex items-center gap-3 text-xs font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => saveMenu(cat)}
+                        className="rounded-full px-4 py-1.5"
+                        style={{ backgroundColor: "#DE4B33", color: "#FFF4E6" }}
+                      >
+                        Save menu settings
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMenuEditId(null)}
                         className="underline"
                         style={{ color: "rgba(0,0,0,0.55)" }}
                       >
