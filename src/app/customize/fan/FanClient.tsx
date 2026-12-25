@@ -2608,7 +2608,7 @@ export default function CustomizeFanPage() {
 
                     <div className="relative w-full max-w-[300px] md:max-w-[380px]">
                       <img
-                        src={fanImg}
+                     src={optimized(fanImg, 640)}
                         alt=""
                         className="w-full h-auto"
                         draggable={false}

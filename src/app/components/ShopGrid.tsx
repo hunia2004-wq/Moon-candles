@@ -199,7 +199,7 @@ function Swatches({
             }}
           >
             {c.img ? (
-              <Image src={c.img} alt="" fill sizes="28px" loading="eager" className="object-cover" />
+             <Image src={optimized(c.img, 96)} alt="" fill sizes="28px" loading="eager" unoptimized className="object-cover" />
             ) : (
               c.hex && (
                 <span
