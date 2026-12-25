@@ -25,6 +25,7 @@ const html = `<!doctype html>
 </html>`;
 
 export function proxy() {
+    if (process.env.NODE_ENV === "development") return;
   return new Response(html, {
     status: 503,
     headers: {
