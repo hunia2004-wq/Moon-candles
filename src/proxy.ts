@@ -1,4 +1,4 @@
-const CONTACT_LINK = "https://instagram.com/YOUR_HANDLE";
+const CONTACT_LINK = "https://www.instagram.com/the_moon_candlesshop/";
 
 const html = `<!doctype html>
 <html lang="en">
